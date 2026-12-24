@@ -47,7 +47,7 @@
 - Everything you can do in the picture can also be done with ordinary buttons, sliders and a keyboard.
 - With reduced motion on, nothing swings or wobbles, and pages change at once.
 - Without 3D graphics, still pictures take the book's place and the booking works as normal.
-- The book rests when it is out of view, and draws fewer pixels on a device that can't keep up.
+- The book rests when it is out of view or nothing is moving, and draws fewer pixels on a device that can't keep up.
 
 ## Built with
 

@@ -27,21 +27,21 @@ export function openBook(canvas: HTMLCanvasElement) {
   const box = { w: 1, h: 1, top: 0, bottom: 0, right: 0, panel: false }; let narrow = false, level = 0, dpr = 1;
   // At most about four million pixels, so a big sharp screen stays smooth on built-in graphics.
   const sharp = () => Math.max(1, Math.min(devicePixelRatio, 2, Math.sqrt(4.2e6 / (box.w * box.h))) - level * 0.5);
-  const size = () => { box.w = canvas.clientWidth || 1; box.h = canvas.clientHeight || 1; narrow = box.w / box.h < 0.85; dpr = sharp(); r.setPixelRatio(dpr); r.setSize(box.w, box.h, false); cam.aspect = box.w / box.h; };
+  const size = () => { box.w = canvas.clientWidth || 1; box.h = canvas.clientHeight || 1; narrow = box.w / box.h < 0.85; dpr = sharp(); r.setPixelRatio(dpr); r.setSize(box.w, box.h, false); cam.aspect = box.w / box.h; awake = performance.now() + 1500; };
   const room = () => { const e = document.querySelector<HTMLElement>(`[data-step="${theme(get()).id}"]`), d = e?.querySelector<HTMLElement>("[data-dock]"), h = e?.querySelector<HTMLElement>("[data-head]"); box.bottom = d ? d.offsetHeight : 0; box.top = narrow && h ? h.offsetHeight + h.offsetTop : 0; box.right = 0; box.panel = false; if (document.querySelector("[data-withpanel]") && e) { box.right = innerWidth > 1080 ? innerWidth - e.offsetWidth : 0; if (!box.right) { box.bottom = box.h - e.offsetHeight; box.panel = true; } } };
   const ro = new ResizeObserver(() => { size(); room(); }); ro.observe(canvas);
   let pos = get().page, open = get().still || get().shut ? 1 : 0, fold = 0, drag = 0, E = 0, end = 0, t = 0, last = 0, tick = 0, awake = 0, still = 0, slow = 0, seen = 0, first = true; const eyeTo = { x: 0, y: 0 }, eye = { x: 0, y: 0 }, look = { el: 0.5, ty: 1.2, w: 10.9, top: 0, bottom: 0, right: 0 };
   const dayC = new THREE.Color("#fffaf0"), eveC = new THREE.Color("#7f86ff"), hD = new THREE.Color("#ffffff"), hE = new THREE.Color("#5a55c8"), gD = new THREE.Color("#ffdcb0"), gE = new THREE.Color("#5b2f6e");
   const evening = () => { const s = get(), id = theme(s).id; return (id === "street" && s.eve) || (id === "room" && s.late); };
-  const wake = (ms = 1800) => { awake = Math.max(awake, performance.now() + ms); };
+  const wake = (ms = 2400) => { awake = Math.max(awake, performance.now() + ms); };
   const repaint = () => { wake(); const s = get(); setPalette(seasonOf(s.month), evening()); bitTo.set(fall[seasonOf(s.month)]); room(); }; const off = subscribe(repaint);
   const hidden = () => document.hidden || (scrollY > innerHeight * 1.05 && !document.querySelector("[data-story],[data-withpanel]"));
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame); const gap = (now - tick) / 1000; tick = now; if (hidden()) return;
     // Drop to fewer pixels on a machine that can't keep up.
     if (gap > 0.034 && gap < 1) slow++; else slow = Math.max(0, slow - 0.4); if (slow > 20 && t > 1.5 && level < 3) { level++; slow = 0; size(); if (level === 1) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } }
-    // When only the trees are swaying, half the frames are enough.
-    const busy = now < awake || !!grab || (Math.abs(eyeTo.x - eye.x) + Math.abs(eyeTo.y - eye.y) > 0.02 && level < 3), raw = (now - last) / 1000; if (!busy && raw < (level > 2 ? 0.24 : 0.03)) return; last = now; r.shadowMap.needsUpdate = busy || ++still % 3 === 0; const dt = Math.min(0.05, raw || 0.016), s = get(), ease = (v: number) => (s.still ? 1 : 1 - Math.exp(-dt * v)); t += dt;
+    // When only the trees are swaying, half the frames are enough. With reduced motion, or on a very slow machine, the book is drawn only when something changes.
+    const busy = now < awake || !!grab || (Math.abs(eyeTo.x - eye.x) + Math.abs(eyeTo.y - eye.y) > 0.02 && level < 3), raw = (now - last) / 1000; if (!busy && (get().still || level > 2 || raw < 0.03)) return; last = now; r.shadowMap.needsUpdate = busy || ++still % 3 === 0; const dt = Math.min(0.05, raw || 0.016), s = get(), ease = (v: number) => (s.still ? 1 : 1 - Math.exp(-dt * v)); t += dt;
     if (s.still) pos = Math.round(s.page); else if (s.scrub) pos += (s.page - pos) * (Math.abs(s.page - pos) < 0.002 ? 1 : 1 - Math.exp(-dt * 14)); else { const d = s.page - pos, step = Math.max(1.05, Math.abs(d) * 1.9) * dt; pos = Math.abs(d) < step ? s.page : pos + Math.sign(d) * step; }
     const E1 = evening() ? 1 : 0; E += (E1 - E) * ease(5); easePalette(first ? 1 : ease(5), E1); bitCol.lerp(bitTo, ease(5)); first = false; open += ((s.shut ? 0 : 1) - open) * ease(1.9); fold += ((s.fold ?? drag) - fold) * ease(9); end += ((s.still ? Math.round(s.end) : s.end) - end) * (s.still ? 1 : 1 - Math.exp(-dt * 14));
     const i = clamp(Math.floor(pos + 1e-4), 0, 5), f = i === 5 ? 0 : smoothstep(pos - i, 0.02, 0.98), o = clamp(open * 1.004, 0, 1), lift = (1 - o) * Math.PI * 0.985, shut = end * Math.PI * 0.985, left = lift + fold * 0.5, right = fold * 0.5 + shut;
