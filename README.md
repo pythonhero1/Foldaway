@@ -4,6 +4,8 @@
 
 > **This is a concept project.** The restaurant, the food and the people are made up, and no booking is real. Designed and built by [Oderinde Stephen](https://oderindestephen.com) as a portfolio piece.
 
+**Live site:** [foldaway-psi.vercel.app](https://foldaway-psi.vercel.app)
+
 ![A pop-up book open on a paper street, with a red corner restaurant called Foldaway](docs/home.webp)
 
 ## What you can do
